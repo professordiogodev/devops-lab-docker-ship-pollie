@@ -10,7 +10,7 @@
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
 2. Clone **your fork** in your Ubuntu environment (WSL on Windows, your OrbStack machine on Mac).
-3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission.
+3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission. A word in angle brackets in a command, like `<handle>` or `<id>`, is a placeholder: replace it, brackets included, with your own value.
 4. Answer the questions in [`SUBMISSION.md`](SUBMISSION.md). Where a question asks for output, paste it in a code block. No screenshots needed.
 5. Commit and push. Open the **Actions** tab of your fork (click *I understand my workflows, go ahead and enable them* the first time). The **Lab check** shows what is still missing.
 6. When the check is green, **submit the URL of your fork** in the course platform.
@@ -22,7 +22,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif" width="300" alt="A container image shrinking and then shipping"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=60566ef6" width="300" alt="A container image shrinking and then shipping"></p>
 
 A pull request is open on Pollie, titled *"Add Dockerfile (it works on my machine)"*. You are the reviewer. The review thread so far:
 
@@ -62,7 +62,7 @@ It clones the Pollie source into `./pollie` (do not edit it, you are packaging i
 
 ## Part 1 - Recon: how does Pollie start?
 
-<p align="center"><img src="assets/gifs/recon.gif" width="640" alt="Terminal recording: building the naive image, a 1.7 GB image that runs as root"></p>
+<p align="center"><img src="assets/gifs/recon.gif?v=76533587" width="640" alt="Terminal recording: building the naive image, a 1.7 GB image that runs as root"></p>
 
 Before you write a Dockerfile you must know how the application runs. Read `pollie/README.md` and `pollie/requirements.txt`, then answer for yourself:
 
@@ -121,6 +121,38 @@ It must satisfy **all** of these (`./verify.sh` tests every one):
 
 Build it up in steps and rebuild often. Look at `pollie/.dockerignore`: it is part of what makes your build context small.
 
+<details>
+<summary>Show the skeleton of the Dockerfile (fill in the gaps)</summary>
+
+Two stages, like in yesterday's lab: the first one builds a virtual environment with the dependencies, the second one is the clean image you ship. **The order of the lines is the whole point**: dependency list first, code last.
+
+```dockerfile
+# ---- stage 1: dependencies ----
+FROM python:3.12-slim AS build
+WORKDIR /app
+RUN python -m venv /opt/venv
+COPY requirements.txt .                      # only the list, so this layer is reused when the code changes
+RUN /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# ---- stage 2: the image you ship ----
+FROM python:3.12-slim
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION PATH="/opt/venv/bin:$PATH"
+LABEL org.opencontainers.image.version=$APP_VERSION
+RUN useradd -r -u 10001 -s /bin/false appuser
+WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+COPY pollie ./pollie                         # the code goes LAST (root owns it, so appuser cannot write to it)
+USER appuser
+EXPOSE 8000
+# GAP 1: HEALTHCHECK that calls /healthz with python (urllib.request), no curl
+# GAP 2: CMD that starts uvicorn on 0.0.0.0:8000 (copy it from naive/Dockerfile)
+```
+
+Check the folder names: the build context is `./pollie`, so `COPY pollie ./pollie` copies the package from inside it. If the build says a file is not found, run `ls pollie` and compare.
+
+</details>
+
 > [!TIP]
 > **Checkpoint** `docker images pollie:v1` shows a size well under 300 MB, and after a one-line code change the rebuild takes a couple of seconds, with the dependency install marked `CACHED`.
 
@@ -134,6 +166,13 @@ Start the API and the worker from **your** image on the lab network, with the se
 docker run -d --name ship-api ... pollie:v1
 docker run -d --name ship-worker ... pollie:v1 python -m pollie.worker
 ```
+
+<details>
+<summary>Show which options go where the dots are</summary>
+
+Both containers need three things: **the network** where the database and Redis live (`--network ship-net`, otherwise the names `ship-db` and `ship-redis` do not resolve), **the settings** (`--env-file lab.env`) and, for the API only, **a published port** (`-p HOSTPORT:8000`, with a host port that is free on your machine; if `8000` is busy, use `8001`). The worker serves nothing to you, so it needs no `-p`.
+
+</details>
 
 Then:
 
@@ -151,7 +190,7 @@ Then:
 
 ## Part 5 - Prove it
 
-<p align="center"><img src="assets/gifs/verify.gif" width="640" alt="Terminal recording: verify.sh ending with ALL CHECKS PASSED 19 of 19"></p>
+<p align="center"><img src="assets/gifs/verify.gif?v=037fd8ec" width="640" alt="Terminal recording: verify.sh ending with ALL CHECKS PASSED 19 of 19"></p>
 
 ```bash
 ./verify.sh
@@ -173,7 +212,7 @@ It builds your Dockerfile, inspects the image, simulates a code change, runs bot
 <!-- teardown:start (generated by labs.py, do not edit) -->
 ## Tear down (mandatory)
 
-<p align="center"><img src="assets/gifs/teardown.gif" width="640" alt="Terminal recording: teardown.sh then verify-teardown.sh ending with TEARDOWN VERIFIED 6 of 6"></p>
+<p align="center"><img src="assets/gifs/teardown.gif?v=90f6d9b6" width="640" alt="Terminal recording: teardown.sh then verify-teardown.sh ending with TEARDOWN VERIFIED 6 of 6"></p>
 
 Resources left behind cost money, keep doors open and pollute the next lab. Removing what you created is part of the job, so it is part of the submission: **you must prove it is gone**.
 
