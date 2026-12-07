@@ -33,6 +33,8 @@ Fork this repository, clone your fork, and run:
 ./setup.sh
 ```
 
+Run it **without** `sudo`.
+
 It clones the Pollie source into `./pollie` (do not edit it, you are packaging it), pulls the base images, and starts two containers for your image to talk to: `ship-db` (PostgreSQL) and `ship-redis` (Redis), on a Docker network called `ship-net`. `lab.env` holds the settings the containers need.
 
 ---
