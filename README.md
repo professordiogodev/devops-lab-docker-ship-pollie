@@ -25,7 +25,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif?v=60566ef6" width="300" alt="A container image shrinking and then shipping"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=81e3d591" width="300" alt="A container image shrinking and then shipping"></p>
 
 A pull request is open on Pollie, titled *"Add Dockerfile (it works on my machine)"*. You are the reviewer. The review thread so far:
 
